@@ -61,6 +61,9 @@ public class MercenarioRenderer extends HumanoidMobRenderer<Mercenario, PlayerMo
         if (principal && mob.isAggressive() && item.getItem() instanceof BowItem) {
             return HumanoidModel.ArmPose.BOW_AND_ARROW;
         }
+        if (principal && mob.isAggressive() && com.oscarways.hiredhands.compat.Armas.esArma(item)) {
+            return HumanoidModel.ArmPose.CROSSBOW_HOLD;
+        }
         return item.isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
     }
 }

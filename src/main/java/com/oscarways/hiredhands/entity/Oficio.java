@@ -36,6 +36,13 @@ public enum Oficio {
 
     /** Oficio que corresponde a lo que tiene en la mano, o null si no es ni arma ni herramienta. */
     public static @Nullable Oficio para(ItemStack item) {
+        // Armas de otros mods: pistolas de TaCZ y armas de Knights & Heraldry (sus hachas son de guerra).
+        if (com.oscarways.hiredhands.compat.Armas.esArma(item)) return MERCENARIO;
+        if (item.getItem() instanceof net.minecraft.world.item.SwordItem) return MERCENARIO;
+        if (item.getItem() instanceof net.minecraft.world.item.AxeItem
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).getNamespace().equals("knightsheraldry")) {
+            return MERCENARIO;
+        }
         if (item.is(ItemTags.AXES)) return LENADOR;
         if (item.is(ItemTags.PICKAXES)) return MINERO;
         if (item.is(ItemTags.HOES)) return GRANJERO;

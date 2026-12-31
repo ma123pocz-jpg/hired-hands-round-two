@@ -232,7 +232,10 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         if (this.level() == null || this.level().isClientSide()) return;
         this.goalSelector.removeGoal(this.ataqueCuerpo);
         this.goalSelector.removeGoal(this.ataqueArco);
-        if (this.getMainHandItem().getItem() instanceof BowItem) {
+        this.goalSelector.removeGoal(this.ataqueArma());
+            if (com.oscarways.hiredhands.compat.Armas.esArma(this.getMainHandItem())) {
+                this.goalSelector.addGoal(4, this.ataqueArma());
+            } else if (this.getMainHandItem().getItem() instanceof BowItem) {
             this.ataqueArco.setMinAttackInterval(20);
             this.goalSelector.addGoal(4, this.ataqueArco);
         } else {
@@ -271,6 +274,109 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     @Override
     public ItemStack getProjectile(ItemStack weapon) {
         return weapon.getItem() instanceof ProjectileWeaponItem ? new ItemStack(Items.ARROW) : ItemStack.EMPTY;
+    }
+
+    private Goal disparo;
+
+    // Se crea al pedirlo: reassessWeaponGoal puede llamarse antes de inicializar los campos.
+    private Goal ataqueArma() {
+        if (this.disparo == null) this.disparo = new DispararGoal();
+        return this.disparo;
+    }
+
+    /** Dispara armas de TaCZ. Gasta la munición suelta que lleve en la mochila. */
+    private class DispararGoal extends Goal {
+        private int espera;
+
+        DispararGoal() {
+            this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity t = Mercenario.this.getTarget();
+            return t != null && t.isAlive();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            Mercenario.this.setAggressive(true);
+            com.oscarways.hiredhands.compat.Armas.desenfundar(Mercenario.this);
+            this.espera = 20;
+        }
+
+        @Override
+        public void stop() {
+            Mercenario.this.setAggressive(false);
+            com.oscarways.hiredhands.compat.Armas.apuntar(Mercenario.this, false);
+        }
+
+        @Override
+        public void tick() {
+            Mercenario yo = Mercenario.this;
+            LivingEntity t = yo.getTarget();
+            if (t == null) return;
+            boolean ve = yo.getSensing().hasLineOfSight(t);
+            if (!ve || yo.distanceToSqr(t) > 24 * 24) {
+                yo.getNavigation().moveTo(t, 1.0);
+                return;
+            }
+            yo.getNavigation().stop();
+            double dx = t.getX() - yo.getX();
+            double dz = t.getZ() - yo.getZ();
+            double dy = t.getY(0.6) - yo.getEyeY();
+            float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+            float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+            yo.setYRot(yaw);
+            yo.setYHeadRot(yaw);
+            yo.setYBodyRot(yaw);
+            yo.setXRot(pitch);
+            com.oscarways.hiredhands.compat.Armas.apuntar(yo, true);
+            if (--this.espera > 0 || aliadoEnMedio(t)) return;
+            switch (com.oscarways.hiredhands.compat.Armas.disparar(yo)) {
+                case "SUCCESS" -> this.espera = 8;
+                case "NOT_DRAW" -> {
+                    com.oscarways.hiredhands.compat.Armas.desenfundar(yo);
+                    this.espera = 20;
+                }
+                case "NEED_BOLT" -> {
+                    com.oscarways.hiredhands.compat.Armas.cerrojo(yo);
+                    this.espera = 10;
+                }
+                case "NO_AMMO" -> {
+                    recargar();
+                    this.espera = 30;
+                }
+                default -> this.espera = 2;
+            }
+        }
+
+        private boolean aliadoEnMedio(LivingEntity t) {
+            Mercenario yo = Mercenario.this;
+            net.minecraft.world.phys.Vec3 desde = yo.getEyePosition();
+            net.minecraft.world.phys.Vec3 hasta = t.getEyePosition();
+            return !yo.level().getEntities(yo, new net.minecraft.world.phys.AABB(desde, hasta).inflate(1.0),
+                    e -> (e instanceof Player || e instanceof Mercenario) && e != t
+                            && e.getBoundingBox().inflate(0.4).clip(desde, hasta).isPresent()).isEmpty();
+        }
+
+        private void recargar() {
+            ItemStack arma = Mercenario.this.getMainHandItem();
+            for (int i = 0; i < Mercenario.this.mochila.getContainerSize(); i++) {
+                ItemStack s = Mercenario.this.mochila.getItem(i);
+                if (com.oscarways.hiredhands.compat.Armas.esMunicion(arma, s)) {
+                    s.shrink(1);
+                    com.oscarways.hiredhands.compat.Armas.cargarUna(arma);
+                    Mercenario.this.mochila.setChanged();
+                    return;
+                }
+            }
+        }
     }
 
     /** En modo guardia vuelve a su puesto cuando no está peleando. */
