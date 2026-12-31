@@ -11,4 +11,4 @@ jobs:
         with: { gradle-version: '8.10.2' }
       - run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
-        with: { name: salvageops-jar, path: build/libs/*.jar }
+        with: { name: hiredhands-neoforger-jar, path: build/libs/*.jar }
