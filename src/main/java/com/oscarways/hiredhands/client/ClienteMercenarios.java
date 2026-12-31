@@ -7,7 +7,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-@EventBusSubscriber(modid = HiredHands.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = HiredHands.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ClienteMercenarios {
     private ClienteMercenarios() {}
 
