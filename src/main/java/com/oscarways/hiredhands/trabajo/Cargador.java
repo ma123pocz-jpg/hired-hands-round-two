@@ -35,7 +35,7 @@ public class Cargador extends Trabajo {
         // Los cofres de los demás trabajadores del mismo dueño son suyos (comida del cocinero, pienso del
         // ganadero...): no se tocan.
         java.util.List<BlockPos> otrosPuestos = level.getEntitiesOfClass(Mercenario.class, zonaCaja(3, 3).inflate(DISTANCIA_DESTINO),
-                o -> o != this.m && o.estaTrabajando() && java.util.Objects.equals(o.getOwnerReference(), this.m.getOwnerReference()))
+                o -> o != this.m && o.estaTrabajando() && java.util.Objects.equals(o.getOwnerUUID(), this.m.getOwnerUUID()))
                 .stream().map(Mercenario::getPuesto).toList();
         for (BlockPos p : BlockPos.betweenClosed(zonaMin(3), zonaMax(3))) {
             if (p.closerThan(puesto(), DISTANCIA_DESTINO + 0.5)) continue; // el destino (y su otra mitad si es doble)

@@ -41,9 +41,9 @@ public enum Oficio {
         if (item.is(ItemTags.HOES)) return GRANJERO;
         if (item.getItem() instanceof FishingRodItem) return PESCADOR;
         if (item.getItem() instanceof net.minecraft.world.item.ShearsItem) return GANADERO;
-        if (item.is(ItemTags.BUNDLES)) return CARGADOR;
+        if (item.getItem() instanceof net.minecraft.world.item.BundleItem) return CARGADOR;
         if (item.is(Items.BOWL)) return COCINERO;
-        if (item.is(ItemTags.SWORDS) || item.is(ItemTags.SPEARS) || item.getItem() instanceof BowItem
+        if (item.is(ItemTags.SWORDS) || item.getItem() instanceof BowItem
                 || item.is(Items.TRIDENT) || item.is(Items.MACE)) {
             return MERCENARIO;
         }

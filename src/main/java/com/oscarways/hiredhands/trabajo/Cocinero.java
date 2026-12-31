@@ -101,12 +101,12 @@ public class Cocinero extends Trabajo {
     /** Comida cruda que ese horno (o ahumador) sabe cocinar. */
     private static boolean cocinable(ServerLevel level, AbstractFurnaceBlockEntity h, ItemStack s) {
         var tipo = h instanceof SmokerBlockEntity ? RecipeType.SMOKING : RecipeType.SMELTING;
-        return esCrudo(level, s) && level.recipeAccess().getRecipeFor(tipo, new SingleRecipeInput(s), level).isPresent();
+        return esCrudo(level, s) && level.getRecipeManager().getRecipeFor(tipo, new SingleRecipeInput(s), level).isPresent();
     }
 
     private static boolean esCrudo(ServerLevel level, ItemStack s) {
         return s.has(DataComponents.FOOD)
-                && level.recipeAccess().getRecipeFor(RecipeType.SMOKING, new SingleRecipeInput(s), level).isPresent();
+                && level.getRecipeManager().getRecipeFor(RecipeType.SMOKING, new SingleRecipeInput(s), level).isPresent();
     }
 
     /** Solo combustible "de verdad": carbón, madera, palos (no quema herramientas ni cosas de valor). */

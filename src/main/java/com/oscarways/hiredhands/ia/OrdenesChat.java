@@ -113,11 +113,11 @@ public final class OrdenesChat {
             return;
         }
         if (!dentroDelLimite(jugador)) {
-            jugador.sendOverlayMessage(m.getName().copy().append(" ").append(Texto.t("ia.respiro")));
+            jugador.displayClientMessage(m.getName().copy().append(" ").append(Texto.t("ia.respiro")), true);
             return;
         }
         if (!OCUPADOS.add(m.getUUID())) {
-            jugador.sendOverlayMessage(m.getName().copy().append(" ").append(Texto.t("ia.pensando")));
+            jugador.displayClientMessage(m.getName().copy().append(" ").append(Texto.t("ia.pensando")), true);
             return;
         }
         String contexto = contexto(m, jugador);
@@ -432,7 +432,7 @@ public final class OrdenesChat {
     private static String contexto(Mercenario m, ServerPlayer jugador) {
         return "Tu estado: " + m.resumenParaIA() + "\n"
                 + "Estás a " + Math.round(m.distanceTo(jugador)) + " bloques de tu patrón (" + jugador.getName().getString()
-                + "). Es de " + (jugador.level().isDarkOutside() ? "noche" : "día") + ".\n"
+                + "). Es de " + (jugador.level().isNight() ? "noche" : "día") + ".\n"
                 + "Cerca del patrón hay: " + alrededores(jugador) + ".";
     }
 

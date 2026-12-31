@@ -45,7 +45,6 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -160,12 +159,10 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     public Mercenario(EntityType<? extends Mercenario> type, Level level) {
         super(type, level);
         this.reassessWeaponGoal();
-        // Caminos largos (vuelta al cofre desde el fondo de la mina): por defecto la navegación se rinde a los 24 bloques.
-        this.getNavigation().setRequiredPathLength(160.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Animal.createAnimalAttributes()
+        return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 30.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE, 2.0)
@@ -198,7 +195,8 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     }
 
     /** Monstruos que ataca por su cuenta. Nunca creepers ni neutrales (enderman, piglins...). */
-    private boolean esEnemigo(LivingEntity target, ServerLevel level) {
+    private boolean esEnemigo(LivingEntity target) {
+        if (!(this.level() instanceof ServerLevel level)) return false;
         if (!(target instanceof Enemy) || target instanceof Creeper || target instanceof NeutralMob
                 || target instanceof AbstractPiglin) {
             return false;
@@ -263,7 +261,8 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         double dz = target.getZ() - this.getZ();
         double distancia = Math.sqrt(dx * dx + dz * dz);
         if (this.level() instanceof ServerLevel serverLevel) {
-            Projectile.spawnProjectileUsingShoot(proyectil, serverLevel, flecha, dx, dy + distancia * 0.2F, dz, 1.6F, 4.0F);
+            proyectil.shoot(dx, dy + distancia * 0.2F, dz, 1.6F, 4.0F);
+            serverLevel.addFreshEntity(proyectil);
         }
         this.playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
     }
@@ -504,7 +503,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     }
 
     private boolean esDeNoche() {
-        return this.level().isDarkOutside();
+        return this.level().isNight();
     }
 
     /** De noche no trabaja nadie menos el minero (bajo tierra da igual la hora). */
@@ -734,7 +733,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         }
         var zona = com.oscarways.hiredhands.item.VaraItem.zona(vara);
         if (zona == null) {
-            jugador.sendOverlayMessage(Texto.t("vara.falta").withStyle(ChatFormatting.RED));
+            jugador.displayClientMessage(Texto.t("vara.falta").withStyle(ChatFormatting.RED), true);
             return;
         }
         this.zonaA = BlockPos.containing(zona.minX, zona.minY, zona.minZ);
@@ -747,7 +746,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     private void mostrarZona(ServerLevel level) {
         var zona = getZona();
         if (zona == null || !(level.getServer().getPlayerList().getPlayer(
-                this.getOwnerReference() != null ? this.getOwnerReference().getUUID() : java.util.UUID.randomUUID()) instanceof ServerPlayer dueno)) {
+                this.getOwnerUUID() != null ? this.getOwnerUUID() : java.util.UUID.randomUUID()) instanceof ServerPlayer dueno)) {
             return;
         }
         if (dueno.level() != level || dueno.distanceToSqr(this) > 64 * 64
@@ -758,16 +757,16 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         double y = zona.maxY + 0.2;
         for (double[] esquina : new double[][] { { zona.minX, zona.minZ }, { zona.minX, zona.maxZ }, { zona.maxX, zona.minZ }, { zona.maxX, zona.maxZ } }) {
             for (double h = 0.5; h <= 2.5; h += 0.5) {
-                level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, false, esquina[0], y + h, esquina[1], 1, 0, 0, 0, 0);
+                level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, esquina[0], y + h, esquina[1], 1, 0, 0, 0, 0);
             }
         }
         for (double x = zona.minX; x <= zona.maxX; x += 1.0) {
-            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, false, x, y, zona.minZ, 1, 0, 0, 0, 0);
-            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, false, x, y, zona.maxZ, 1, 0, 0, 0, 0);
+            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, x, y, zona.minZ, 1, 0, 0, 0, 0);
+            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, x, y, zona.maxZ, 1, 0, 0, 0, 0);
         }
         for (double z = zona.minZ; z <= zona.maxZ; z += 1.0) {
-            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, false, zona.minX, y, z, 1, 0, 0, 0, 0);
-            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, false, zona.maxX, y, z, 1, 0, 0, 0, 0);
+            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, zona.minX, y, z, 1, 0, 0, 0, 0);
+            level.sendParticles(dueno, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, true, zona.maxX, y, z, 1, 0, 0, 0, 0);
         }
     }
 
@@ -968,11 +967,11 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         }
         // Lo que trabajó para ti se queda aquí, no se lo lleva.
         soltarMochila(level);
-        this.setOwnerReference(null);
+        this.setOwnerUUID(null);
         this.setTame(false, true);
         this.setOrderedToSit(false);
         this.puesto = null;
-        this.clearHome();
+        this.clearRestriction();
         this.setTarget(null);
         this.getNavigation().stop();
         level.broadcastEntityEvent(this, (byte) 6);
@@ -984,7 +983,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         this.avisado = false;
         this.setOrderedToSit(false);
         this.puesto = null;
-        this.clearHome();
+        this.clearRestriction();
         this.setTarget(null);
         this.getNavigation().stop();
         this.setPersistenceRequired();
@@ -992,7 +991,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         this.playSound(SoundEvents.VILLAGER_YES, 1.0F, 0.8F);
         // La primera vez que alguien contrata, recibe el manual.
         net.minecraft.nbt.CompoundTag datos = jugador.getPersistentData();
-        if (!datos.getBooleanOr("hired_hands_manual", false)) {
+        if (!datos.getBoolean("hired_hands_manual")) {
             datos.putBoolean("hired_hands_manual", true);
             darAlJugador(jugador, new ItemStack(com.oscarways.hiredhands.HiredHands.MANUAL.get()));
             jugador.sendSystemMessage(Texto.t("aviso.manual").withStyle(ChatFormatting.GRAY));
@@ -1000,8 +999,8 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     }
 
     private @Nullable ServerPlayer duenoEnLinea(ServerLevel level) {
-        EntityReference<LivingEntity> ref = this.getOwnerReference();
-        return ref == null ? null : level.getServer().getPlayerList().getPlayer(ref.getUUID());
+        java.util.UUID ref = this.getOwnerUUID();
+        return ref == null ? null : level.getServer().getPlayerList().getPlayer(ref);
     }
 
     // ---------- interacción ----------
@@ -1022,29 +1021,29 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
             if (this.isOwnedBy(jugador) && item.isEmpty() && this.trabajando) {
                 // No se le puede sacar a medias: al salir se queda esperando en vez de volver a entrar.
                 this.trabajando = false;
-                jugador.sendOverlayMessage(nombre().append(" ").append(Texto.t("overlay.mina_saldra_espera", minutos)));
+                jugador.displayClientMessage(nombre().append(" ").append(Texto.t("overlay.mina_saldra_espera", minutos)), true);
             } else {
-                jugador.sendOverlayMessage(nombre().append(" ").append(
-                        Texto.t(this.trabajando ? "overlay.en_mina" : "overlay.en_mina_espera", minutos)));
+                jugador.displayClientMessage(nombre().append(" ").append(
+                        Texto.t(this.trabajando ? "overlay.en_mina" : "overlay.en_mina_espera", minutos)), true);
             }
-            return InteractionResult.SUCCESS_SERVER;
+            return InteractionResult.SUCCESS;
         }
         if (!this.isTame()) {
             intentarContratar(jugador, item);
-            return InteractionResult.SUCCESS_SERVER;
+            return InteractionResult.SUCCESS;
         }
         if (!this.isOwnedBy(jugador)) {
             LivingEntity dueno = this.getOwner();
             Component quien = dueno != null ? dueno.getName() : Texto.t("otro_jugador");
-            jugador.sendOverlayMessage(nombre().append(" ").append(Texto.t("overlay.trabaja_para", quien)));
-            return InteractionResult.SUCCESS_SERVER;
+            jugador.displayClientMessage(nombre().append(" ").append(Texto.t("overlay.trabaja_para", quien)), true);
+            return InteractionResult.SUCCESS;
         }
 
         EquipmentSlot ranura = ranuraPara(item);
         FoodProperties comida = item.get(DataComponents.FOOD);
         if (item.getItem() instanceof com.oscarways.hiredhands.item.VaraItem) {
             ponerZona(jugador, item);
-            return InteractionResult.SUCCESS_SERVER;
+            return InteractionResult.SUCCESS;
         } else if (item.is(Items.EMERALD)) {
             pagar(jugador, item);
         } else if (comida != null && this.getHealth() < this.getMaxHealth()) {
@@ -1066,12 +1065,12 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
             this.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
         } else if (item.isEmpty() && jugador.isShiftKeyDown()) {
             abrirPantalla(jugador);
-            return InteractionResult.SUCCESS_SERVER;
+            return InteractionResult.SUCCESS;
         } else if (item.isEmpty()) {
             cambiarModo(jugador);
         }
         mostrarEstado(jugador);
-        return InteractionResult.SUCCESS_SERVER;
+        return InteractionResult.SUCCESS;
     }
 
     private void intentarContratar(Player jugador, ItemStack item) {
@@ -1083,7 +1082,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
             jugador.sendSystemMessage(nombre().append(": ").append(Texto.t("contratar.hecho", dias).withStyle(ChatFormatting.GREEN)));
         } else {
             this.playSound(SoundEvents.VILLAGER_NO, 1.0F, 0.8F);
-            jugador.sendOverlayMessage(nombre().append(": ").append(Texto.t("contratar.cobro", costo, dias)));
+            jugador.displayClientMessage(nombre().append(": ").append(Texto.t("contratar.cobro", costo, dias)), true);
         }
     }
 
@@ -1107,7 +1106,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
             return EquipmentSlot.OFFHAND;
         }
         EquipmentSlot ranura = this.getEquipmentSlotForItem(item);
-        return ranura.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && this.isEquippableInSlot(item, ranura) ? ranura : null;
+        return ranura.getType() == EquipmentSlot.Type.HUMANOID_ARMOR && this.getEquipmentSlotForItem(item) == ranura ? ranura : null;
     }
 
     /** Le pone el objeto y te devuelve el que tenía. Lo que le das lo suelta siempre al morir. */
@@ -1154,18 +1153,18 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
             this.setOrderedToSit(true);
             this.trabajando = false;
             this.puesto = this.blockPosition();
-            this.setHomeTo(this.puesto, Config.RADIO_GUARDIA.get());
+            this.restrictTo(this.puesto, Config.RADIO_GUARDIA.get());
         } else if (!this.trabajando && this.trabajo != null) {
             this.trabajando = true;
             this.puesto = this.blockPosition();
-            this.setHomeTo(this.puesto, Config.RADIO_GUARDIA.get());
+            this.restrictTo(this.puesto, Config.RADIO_GUARDIA.get());
             this.deposito = null;
             this.trabajo.alPonerGuardia(jugador);
         } else {
             this.setOrderedToSit(false);
             this.trabajando = false;
             this.puesto = null;
-            this.clearHome();
+            this.clearRestriction();
         }
         this.getNavigation().stop();
         this.setTarget(null);
@@ -1178,7 +1177,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         this.setOrderedToSit(false);
         this.trabajando = false;
         this.puesto = null;
-        this.clearHome();
+        this.clearRestriction();
         this.getNavigation().stop();
         return Orden.hecho(Texto.t("orden.seguir"));
     }
@@ -1191,7 +1190,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         this.setOrderedToSit(true);
         this.trabajando = false;
         this.puesto = donde;
-        this.setHomeTo(donde, Config.RADIO_GUARDIA.get());
+        this.restrictTo(donde, Config.RADIO_GUARDIA.get());
         return Orden.hecho(Texto.t(this.trabajo == null ? "orden.guardia" : "orden.esperar"));
     }
 
@@ -1201,7 +1200,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         this.setOrderedToSit(true);
         this.trabajando = true;
         this.puesto = donde;
-        this.setHomeTo(donde, Config.RADIO_GUARDIA.get());
+        this.restrictTo(donde, Config.RADIO_GUARDIA.get());
         this.deposito = null;
         this.trabajo.alPonerGuardia(jugador);
         return Orden.hecho(Texto.t("orden.trabajar", this.oficio.nombre()));
@@ -1312,11 +1311,11 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         } else {
             modo = Texto.t("overlay.modo", this.oficio.nombre(), Texto.t("estado.esperando"));
         }
-        jugador.sendOverlayMessage(nombre()
+        jugador.displayClientMessage(nombre()
                 .append(Component.literal(" · ").withStyle(ChatFormatting.WHITE))
                 .append(Component.empty().append(modo).append(" · ").append(contrato).append(" · ").withStyle(ChatFormatting.WHITE))
                 .append(Component.literal("❤ " + Math.round(this.getHealth()) + "/" + Math.round(this.getMaxHealth()))
-                        .withStyle(ChatFormatting.RED)));
+                        .withStyle(ChatFormatting.RED)), true);
     }
 
     // ---------- pantalla de gestión ----------
@@ -1451,9 +1450,9 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
 
     /** Pelear da experiencia. */
     @Override
-    public boolean killedEntity(ServerLevel level, LivingEntity muerto, DamageSource source) {
+    public boolean killedEntity(ServerLevel level, LivingEntity muerto) {
         if (muerto instanceof net.minecraft.world.entity.monster.Enemy) ganarXp(5);
-        return super.killedEntity(level, muerto, source);
+        return super.killedEntity(level, muerto);
     }
 
     private MutableComponent nombre() {
@@ -1464,14 +1463,14 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
 
     /** Ni su dueño ni los otros mercenarios del mismo dueño le hacen daño. */
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+    public boolean hurt(DamageSource source, float damage) {
         Entity atacante = source.getEntity();
         if (this.isTame() && atacante != null) {
             if (atacante instanceof LivingEntity vivo && this.isOwnedBy(vivo)) return false;
             if (atacante instanceof Mercenario otro && otro.isTame()
-                    && java.util.Objects.equals(otro.getOwnerReference(), this.getOwnerReference())) return false;
+                    && java.util.Objects.equals(otro.getOwnerUUID(), this.getOwnerUUID())) return false;
         }
-        return super.hurtServer(level, source, damage);
+        return super.hurt(source, damage);
     }
 
     // ---------- aparición ----------
@@ -1562,7 +1561,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         this.avisado = (input.contains("Avisado") ? input.getBoolean("Avisado") : false);
         this.puesto = (input.contains("Puesto") ? BlockPos.of(input.getLong("Puesto")) : null);
         if (this.isOrderedToSit() && this.puesto != null) {
-            this.setHomeTo(this.puesto, Config.RADIO_GUARDIA.get());
+            this.restrictTo(this.puesto, Config.RADIO_GUARDIA.get());
         }
         try {
             this.oficio = Oficio.valueOf((input.contains("Oficio") ? input.getString("Oficio") : Oficio.MERCENARIO.name()));
@@ -1603,11 +1602,6 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     @Override
     public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
         return null;
-    }
-
-    @Override
-    protected boolean canBeABaby() {
-        return false;
     }
 
     @Override

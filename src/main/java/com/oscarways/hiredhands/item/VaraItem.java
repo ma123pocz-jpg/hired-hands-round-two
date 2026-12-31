@@ -46,27 +46,27 @@ public class VaraItem extends Item {
             // Primera esquina (o empezar una zona nueva).
             datos.putLong("A", pos.asLong());
             datos.remove("B");
-            jugador.sendOverlayMessage(Texto.t("vara.esquina1", pos.toShortString()));
+            jugador.displayClientMessage(Texto.t("vara.esquina1", pos.toShortString()), true);
         } else {
-            BlockPos a = BlockPos.of(datos.getLongOr("A", 0L));
+            BlockPos a = BlockPos.of(datos.getLong("A"));
             int ancho = Math.abs(a.getX() - pos.getX()) + 1;
             int largo = Math.abs(a.getZ() - pos.getZ()) + 1;
             if (ancho > LADO_MAXIMO || largo > LADO_MAXIMO) {
-                jugador.sendOverlayMessage(Texto.t("vara.muy_grande", LADO_MAXIMO).withStyle(ChatFormatting.RED));
-                return InteractionResult.SUCCESS_SERVER;
+                jugador.displayClientMessage(Texto.t("vara.muy_grande", LADO_MAXIMO).withStyle(ChatFormatting.RED), true);
+                return InteractionResult.SUCCESS;
             }
             datos.putLong("B", pos.asLong());
-            jugador.sendOverlayMessage(Texto.t("vara.zona", ancho, largo));
+            jugador.displayClientMessage(Texto.t("vara.zona", ancho, largo), true);
         }
         vara.set(DataComponents.CUSTOM_DATA, CustomData.of(datos));
-        return InteractionResult.SUCCESS_SERVER;
+        return InteractionResult.SUCCESS;
     }
 
     /** La zona marcada en la vara (las dos esquinas), o null si falta alguna. */
     public static @Nullable AABB zona(ItemStack vara) {
         CompoundTag datos = vara.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        Optional<Long> a = datos.getLong("A");
-        Optional<Long> b = datos.getLong("B");
+        Optional<Long> a = datos.contains("A") ? Optional.of(datos.getLong("A")) : Optional.empty();
+        Optional<Long> b = datos.contains("B") ? Optional.of(datos.getLong("B")) : Optional.empty();
         if (a.isEmpty() || b.isEmpty()) return null;
         return AABB.encapsulatingFullBlocks(BlockPos.of(a.get()), BlockPos.of(b.get()));
     }

@@ -38,7 +38,7 @@ public class ContratoItem extends Item {
                 ? clic : clic.relative(context.getClickedFace());
         boolean subio = !Objects.equals(clic, pos) && context.getClickedFace() == Direction.UP;
         Mercenario mercenario = HiredHands.MERCENARIO.get()
-                .spawn(level, null, jugador, pos, MobSpawnType.SPAWN_ITEM_USE, true, subio);
+                .spawn(level, null, jugador, pos, MobSpawnType.SPAWN_EGG, true, subio);
         if (mercenario == null) return InteractionResult.FAIL;
 
         int dias = Config.DIAS_CONTRATO.get();

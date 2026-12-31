@@ -5,7 +5,6 @@ import org.jetbrains.annotations.Nullable;
 import com.oscarways.hiredhands.HiredHands;
 import com.oscarways.hiredhands.entity.Mercenario;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.equipment.Equippable;
 
 /**
  * Pantalla de gestión del mercenario: su equipo (6 ranuras), su mochila (27) y tu inventario.
@@ -57,8 +55,7 @@ public class MercenarioMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack item) {
                     if (ranura.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) return true;
-                    Equippable e = item.get(DataComponents.EQUIPPABLE);
-                    return e != null && e.slot() == ranura;
+                    return inventario.player.getEquipmentSlotForItem(item) == ranura;
                 }
 
                 @Override

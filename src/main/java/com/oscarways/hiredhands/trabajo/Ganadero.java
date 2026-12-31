@@ -119,7 +119,7 @@ public class Ganadero extends Trabajo {
                 if (!irA(oveja.blockPosition(), 2.0)) return !atascado();
                 this.m.getLookControl().setLookAt(oveja);
                 this.m.swing(InteractionHand.MAIN_HAND);
-                oveja.shear(level, SoundSource.NEUTRAL, herramienta());
+                oveja.shear(SoundSource.NEUTRAL);
                 herramienta().hurtAndBreak(1, this.m, EquipmentSlot.MAINHAND);
                 this.m.ganarXp(1);
                 return false;
@@ -139,7 +139,7 @@ public class Ganadero extends Trabajo {
                 if (!irA(a.blockPosition(), 2.0)) return !atascado();
                 this.m.getLookControl().setLookAt(a);
                 this.m.swing(InteractionHand.MAIN_HAND);
-                a.hurtServer(level, this.m.damageSources().mobAttack(this.m), Float.MAX_VALUE);
+                a.hurt(this.m.damageSources().mobAttack(this.m), Float.MAX_VALUE);
                 this.m.ganarXp(1);
                 return false;
             }

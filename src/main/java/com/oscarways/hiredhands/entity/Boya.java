@@ -35,7 +35,7 @@ public class Boya extends Entity {
     public void lanzar(Mercenario pescador, Vec3 destino) {
         this.entityData.set(DATA_DUENO, pescador.getId());
         Vec3 origen = pescador.getEyePosition().add(pescador.getLookAngle().scale(0.6)).subtract(0, 0.3, 0);
-        this.snapTo(origen.x, origen.y, origen.z, pescador.getYRot(), 0);
+        this.moveTo(origen.x, origen.y, origen.z, pescador.getYRot(), 0);
         int t = 15;
         Vec3 d = destino.subtract(origen);
         this.setDeltaMovement(d.x / t, (d.y + 0.5 * GRAVEDAD * t * t) / t, d.z / t);
@@ -83,7 +83,7 @@ public class Boya extends Entity {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+    public boolean hurt(DamageSource source, float damage) {
         return false;
     }
 

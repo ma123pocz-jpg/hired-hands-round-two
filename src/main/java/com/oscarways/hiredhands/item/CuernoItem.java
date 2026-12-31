@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,12 +29,12 @@ public class CuernoItem extends Item {
     }
 
     @Override
-    public InteractionResult use(Level level, Player jugador, InteractionHand mano) {
+    public InteractionResultHolder<ItemStack> use(Level level, Player jugador, InteractionHand mano) {
         boolean esperar = jugador.isShiftKeyDown();
         level.playSound(null, jugador.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(esperar ? 3 : 0).value(),
                 SoundSource.PLAYERS, 2.0F, 1.0F);
-        jugador.getCooldowns().addCooldown(jugador.getItemInHand(mano), 40);
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        jugador.getCooldowns().addCooldown(this, 40);
+        if (level.isClientSide()) return InteractionResultHolder.success(jugador.getItemInHand(mano));
 
         List<Mercenario> propios = level.getEntitiesOfClass(Mercenario.class, jugador.getBoundingBox().inflate(ALCANCE),
                 m -> m.isOwnedBy(jugador));
@@ -42,8 +42,8 @@ public class CuernoItem extends Item {
             if (esperar) m.ordenEsperar(m.blockPosition());
             else m.ordenSeguir();
         }
-        jugador.sendOverlayMessage(Texto.t(esperar ? "cuerno.esperan" : "cuerno.siguen", propios.size()));
-        return InteractionResult.SUCCESS_SERVER;
+        jugador.displayClientMessage(Texto.t(esperar ? "cuerno.esperan" : "cuerno.siguen", propios.size()), true);
+        return InteractionResultHolder.success(jugador.getItemInHand(mano));
     }
 
     @Override
