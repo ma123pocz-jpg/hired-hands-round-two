@@ -5,6 +5,7 @@ Done: build config, version ranges, recipe format, removal of 26.x item definiti
 
 Round 2 done (untested): save data, item transfer, tooltips, registration, renderers, screen.
 Round 3: fixed the compile errors from the first GitHub log. Long-distance pathing is no longer extended (setRequiredPathLength has no 1.21.1 equivalent).
+Round 4: fixed the 11 errors from the next log.
 Still to port (next compiler errors will locate these):
 - Item and block registration, tooltips, spawn egg
 - Other renamed or changed Minecraft methods

@@ -111,7 +111,7 @@ public class Cocinero extends Trabajo {
 
     /** Solo combustible "de verdad": carbón, madera, palos (no quema herramientas ni cosas de valor). */
     private static boolean esCombustible(ServerLevel level, ItemStack s) {
-        return level.fuelValues().isFuel(s) && (s.is(ItemTags.COALS) || s.is(Items.COAL_BLOCK) || s.is(ItemTags.PLANKS)
+        return s.getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING) > 0 && (s.is(ItemTags.COALS) || s.is(Items.COAL_BLOCK) || s.is(ItemTags.PLANKS)
                 || s.is(ItemTags.LOGS_THAT_BURN) || s.is(Items.STICK));
     }
 

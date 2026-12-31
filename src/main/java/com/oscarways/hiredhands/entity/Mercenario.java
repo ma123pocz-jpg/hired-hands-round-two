@@ -777,7 +777,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
             if (comida.isEmpty()) break;
             FoodProperties f = comida.get(DataComponents.FOOD);
             this.heal(Math.max(2.0F, f != null ? f.nutrition() : 2));
-            this.playSound(SoundEvents.GENERIC_EAT.value(), 1.0F, 1.0F);
+            this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
         }
     }
 
@@ -846,13 +846,13 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         if (item.isEmpty()) return;
         ItemStack resto = this.mochila.addItem(item);
         if (!resto.isEmpty() && this.level() instanceof ServerLevel level) {
-            this.spawnAtLocation(level, resto);
+            this.spawnAtLocation(resto);
         }
     }
 
     private void soltarMochila(ServerLevel level) {
         for (ItemStack item : this.mochila.removeAllItems()) {
-            this.spawnAtLocation(level, item);
+            this.spawnAtLocation(item);
         }
     }
 
@@ -922,8 +922,9 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     // ---------- vida, contrato ----------
 
     @Override
-    protected void customServerAiStep(ServerLevel level) {
-        super.customServerAiStep(level);
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        ServerLevel level = (ServerLevel) this.level();
         if (this.trabajo instanceof Minero minero) {
             minero.revisarExpedicion(level);
         }
@@ -1049,7 +1050,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
         } else if (comida != null && this.getHealth() < this.getMaxHealth()) {
             this.heal(Math.max(2.0F, comida.nutrition()));
             item.consume(1, jugador);
-            this.playSound(SoundEvents.GENERIC_EAT.value(), 1.0F, 1.0F);
+            this.playSound(SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
         } else if (ranura != null) {
             equipar(jugador, item, ranura);
         } else if (item.is(Items.STICK)) {
@@ -1126,7 +1127,7 @@ public class Mercenario extends TamableAnimal implements RangedAttackMob {
     }
 
     private void devolverEquipo(Player jugador) {
-        for (EquipmentSlot ranura : EquipmentSlot.VALUES) {
+        for (EquipmentSlot ranura : EquipmentSlot.values()) {
             if (ranura.getType() != EquipmentSlot.Type.HAND && ranura.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             ItemStack item = this.getItemBySlot(ranura);
             if (!item.isEmpty()) {

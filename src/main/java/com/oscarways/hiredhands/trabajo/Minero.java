@@ -72,7 +72,7 @@ public class Minero extends Trabajo {
      */
     private record Paso(BlockPos pie, BlockPos celda, int alto, int rama) {
         Direction direccion() {
-            return Direction.getApproximateNearest(celda.getX() - pie.getX(), 0, celda.getZ() - pie.getZ());
+            return Direction.getNearest(celda.getX() - pie.getX(), 0, celda.getZ() - pie.getZ());
         }
     }
 
@@ -209,7 +209,7 @@ public class Minero extends Trabajo {
     /** Escalera desde el puesto hasta la capa del objetivo y, ahí, túnel principal con ramales. */
     private void planificar(ServerLevel level) {
         if (this.origen == null) this.origen = puesto();
-        int minimo = level.getMinY() + 6; // por encima de la roca madre
+        int minimo = level.getMinBuildHeight() + 6; // por encima de la roca madre
         int capa = this.objetivo != null ? this.objetivo.capa : this.origen.getY();
         // Solo baja: si la capa está por encima del puesto, mina a la altura del puesto.
         this.yObjetivo = Math.max(minimo, Math.min(capa, this.origen.getY()));

@@ -22,7 +22,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -106,7 +105,7 @@ public class Pescador extends Trabajo {
         switch (this.fase) {
             case LANZAR -> {
                 quitarBoya();
-                Boya nueva = HiredHands.BOYA.get().create(level, MobSpawnType.TRIGGERED);
+                Boya nueva = HiredHands.BOYA.get().create(level);
                 if (nueva == null) return false;
                 BlockPos destino = masAdentro(level, s);
                 nueva.lanzar(this.m, new Vec3(destino.getX() + 0.5, destino.getY() + 1.0, destino.getZ() + 0.5));
